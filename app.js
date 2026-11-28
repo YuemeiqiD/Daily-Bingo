@@ -72,14 +72,15 @@
     const count=state.done.length;$('doneCount').textContent=count;renderStats();$('progressFill').style.width=`${count/9*100}%`;
     $('bingoMessage').textContent=winning.length?(count===9?'BLACKOUT! All nine completed.':winning.length===1?'BINGO! You completed a line.':`BINGO! ${winning.length} lines completed.`):count===9?'All nine done. Nicely played!':count===0?'A line is waiting to happen.':`${9-count} squares left. Keep going.`;
   }
-  function toggle(i){state.done=state.done.includes(i)?state.done.filter(x=>x!==i):[...state.done,i];let newBingos=0;if(state.done.length)newBingos=updateStats();save();render();if(newBingos){showToast(newBingos===1?'BINGO! 🎉':`${newBingos} new BINGOS! 🎉`);celebrate();}}
+  function toggle(i){state.done=state.done.includes(i)?state.done.filter(x=>x!==i):[...state.done,i];let newBingos=0;if(state.done.length)newBingos=updateStats();save();render();if(newBingos){showToast(newBingos===1?'BINGO! 🎉':`${newBingos} new BINGOS! 🎉`);playBingoSound();celebrate();}}
+  function playBingoSound(){const audio=$('bingoSound');if(!audio)return;audio.currentTime=0;const playback=audio.play();if(playback&&typeof playback.catch==='function')playback.catch(()=>{});}
   function celebrate(){if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const layer=document.createElement('div');layer.className='confetti-layer';layer.setAttribute('aria-hidden','true');const colors=['#e76f51','#e9c46a','#2a9d8f','#8d6bc2','#f4a261','#6aab9c'];for(let i=0;i<64;i++){const piece=document.createElement('i');piece.className='confetti-piece';piece.style.setProperty('--x',`${Math.random()*100}vw`);piece.style.setProperty('--fall',`${65+Math.random()*45}vh`);piece.style.setProperty('--spin',`${Math.random()*900-450}deg`);piece.style.setProperty('--delay',`${Math.random()*450}ms`);piece.style.setProperty('--color',colors[i%colors.length]);piece.style.setProperty('--w',`${5+Math.random()*6}px`);piece.style.setProperty('--h',`${8+Math.random()*9}px`);layer.append(piece);}document.body.append(layer);setTimeout(()=>layer.remove(),2400);}
   $('setupForm').addEventListener('submit',e=>{e.preventDefault();const tasks=readFields('setupFields');if(tasks.some(x=>!x)){showToast('Please fill in all nine tasks.');return;}state={tasks};newDay();showGame();});
   $('editButton').addEventListener('click',()=>{fields('editFields',state.tasks);$('editDialog').showModal();});
   $('editForm').addEventListener('submit',e=>{if(e.submitter && e.submitter.value==='save'){const tasks=readFields('editFields');if(tasks.some(x=>!x)){e.preventDefault();showToast('Please fill in all nine tasks.');return;}state.tasks=tasks;save();render();showToast('Your task list is saved.');}});
   $('resetButton').addEventListener('click',()=>{state.done=[];save();render();showToast("Today's card is reset.");});
   if(state.tasks){ensureDay();showGame();}else{showSetup();}
-  if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js?v=5',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});
+  if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js?v=6',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});
   // Catch a day change while the app remains open.
   document.addEventListener('visibilitychange',()=>{if(!document.hidden && state.tasks && state.date!==today()){newDay();render();showToast('A fresh card for a new day!');}});
 })();
