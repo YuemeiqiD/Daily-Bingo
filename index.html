@@ -7,7 +7,7 @@
   <meta name="description" content="A fresh shuffle of your nine daily tasks, every day.">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=7">
   <title>Daily Bingo</title>
 </head>
 <body>
@@ -44,6 +44,11 @@
         <div class="stat"><span class="stat-icon">🎯</span><strong id="bingoTotal">0</strong><span>bingos</span></div>
         <div class="stat"><span class="stat-icon">📅</span><strong id="daysPlayed">0</strong><span>days played</span></div>
       </section>
+      <details class="activity-history">
+        <summary><span>All-time activity counts</span><strong id="activityCheckTotal">0 checks</strong></summary>
+        <p class="activity-note">Repeated task names are counted together, ignoring capitalization, spaces and punctuation.</p>
+        <div id="activityCounts" class="activity-counts"></div>
+      </details>
       <div class="board-wrap">
         <div id="board" class="board" aria-label="Daily bingo board"></div>
       </div>
@@ -64,6 +69,7 @@
     </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </main>
-  <audio id="bingoSound" src="m-winner.mp3" preload="auto"></audio>\n  <script src="app.js?v=6"></script>
+  <audio id="bingoSound" src="m-winner.mp3" preload="auto"></audio>
+  <script src="app.js?v=7"></script>
 </body>
 </html>

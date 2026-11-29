@@ -33,6 +33,34 @@
     return count;
   }
   function getLines(){ return [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]; }
+  // Activity totals are lifetime check events. Names are grouped case-insensitively,
+  // with spaces and punctuation ignored, so repeated/variant labels share one count.
+  function activityKey(task){ return String(task).normalize('NFKC').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu,''); }
+  function activityStats(){
+    const stats=state.stats||(state.stats={playedDays:[],bingoDays:[],totalBingos:0,bingoLinesByDay:{}});
+    if(!stats.activityCounts||typeof stats.activityCounts!=='object'||Array.isArray(stats.activityCounts))stats.activityCounts={};
+    if(!stats.activityLabels||typeof stats.activityLabels!=='object'||Array.isArray(stats.activityLabels))stats.activityLabels={};
+    (state.tasks||[]).forEach(task=>{const key=activityKey(task);if(!key)return;if(!Number.isFinite(stats.activityCounts[key]))stats.activityCounts[key]=0;stats.activityLabels[key]=task;});
+    return stats;
+  }
+  function recordActivity(taskIndex){
+    const stats=activityStats(), task=state.tasks[taskIndex], key=activityKey(task);
+    if(!key)return;
+    stats.activityCounts[key]=(stats.activityCounts[key]||0)+1;
+    stats.activityLabels[key]=task;
+  }
+  function renderActivityStats(){
+    const stats=activityStats(), counts=stats.activityCounts, labels=stats.activityLabels;
+    const keys=new Set(Object.keys(counts));
+    (state.tasks||[]).forEach(task=>{const key=activityKey(task);if(key)keys.add(key);});
+    const rows=[...keys].map(key=>({key,label:labels[key]||((state.tasks||[]).find(task=>activityKey(task)===key))||key,count:Number(counts[key])||0}))
+      .sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label));
+    const total=rows.reduce((sum,row)=>sum+row.count,0);
+    $('activityCheckTotal').textContent=`${total} ${total===1?'check':'checks'}`;
+    const list=$('activityCounts');list.innerHTML='';
+    if(!rows.length){const empty=document.createElement('p');empty.className='activity-empty';empty.textContent='Your activity totals will appear here as you check off squares.';list.append(empty);return;}
+    rows.forEach(row=>{const item=document.createElement('div');item.className='activity-row';const name=document.createElement('span');name.className='activity-name';name.textContent=row.label;const count=document.createElement('strong');count.textContent=String(row.count);item.append(name,count);list.append(item);});
+  }
   function updateStats(){
     const stats=state.stats || (state.stats={playedDays:[],bingoDays:[],totalBingos:0,bingoLinesByDay:{}});
     stats.playedDays=Array.isArray(stats.playedDays)?stats.playedDays:[];
@@ -62,6 +90,7 @@
     $('bestStreak').textContent=best;
     $('bingoTotal').textContent=Number.isFinite(stats.totalBingos)?stats.totalBingos:new Set(stats.bingoDays||[]).size;
     $('daysPlayed').textContent=played.length;
+    renderActivityStats();
   }
   function render(){
     ensureDay();
@@ -72,7 +101,7 @@
     const count=state.done.length;$('doneCount').textContent=count;renderStats();$('progressFill').style.width=`${count/9*100}%`;
     $('bingoMessage').textContent=winning.length?(count===9?'BLACKOUT! All nine completed.':winning.length===1?'BINGO! You completed a line.':`BINGO! ${winning.length} lines completed.`):count===9?'All nine done. Nicely played!':count===0?'A line is waiting to happen.':`${9-count} squares left. Keep going.`;
   }
-  function toggle(i){state.done=state.done.includes(i)?state.done.filter(x=>x!==i):[...state.done,i];let newBingos=0;if(state.done.length)newBingos=updateStats();save();render();if(newBingos){showToast(newBingos===1?'BINGO! 🎉':`${newBingos} new BINGOS! 🎉`);playBingoSound();celebrate();}}
+  function toggle(i){const checking=!state.done.includes(i);state.done=checking?[...state.done,i]:state.done.filter(x=>x!==i);if(checking)recordActivity(i);let newBingos=0;if(state.done.length)newBingos=updateStats();save();render();if(newBingos){showToast(newBingos===1?'BINGO! 🎉':`${newBingos} new BINGOS! 🎉`);playBingoSound();celebrate();}}
   function playBingoSound(){const audio=$('bingoSound');if(!audio)return;audio.currentTime=0;const playback=audio.play();if(playback&&typeof playback.catch==='function')playback.catch(()=>{});}
   function celebrate(){if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;const layer=document.createElement('div');layer.className='confetti-layer';layer.setAttribute('aria-hidden','true');const colors=['#e76f51','#e9c46a','#2a9d8f','#8d6bc2','#f4a261','#6aab9c'];for(let i=0;i<64;i++){const piece=document.createElement('i');piece.className='confetti-piece';piece.style.setProperty('--x',`${Math.random()*100}vw`);piece.style.setProperty('--fall',`${65+Math.random()*45}vh`);piece.style.setProperty('--spin',`${Math.random()*900-450}deg`);piece.style.setProperty('--delay',`${Math.random()*450}ms`);piece.style.setProperty('--color',colors[i%colors.length]);piece.style.setProperty('--w',`${5+Math.random()*6}px`);piece.style.setProperty('--h',`${8+Math.random()*9}px`);layer.append(piece);}document.body.append(layer);setTimeout(()=>layer.remove(),2400);}
   $('setupForm').addEventListener('submit',e=>{e.preventDefault();const tasks=readFields('setupFields');if(tasks.some(x=>!x)){showToast('Please fill in all nine tasks.');return;}state={tasks};newDay();showGame();});

@@ -1,5 +1,5 @@
-const CACHE='daily-bingo-v6';
-const FILES=['./','./index.html','./styles.css?v=6','./app.js?v=6','./manifest.json','./icon.svg','./m-winner.mp3'];
+const CACHE='daily-bingo-v7';
+const FILES=['./','./index.html','./styles.css?v=7','./app.js?v=7','./manifest.json','./icon.svg','./m-winner.mp3'];
 self.addEventListener('install',event=>{
   self.skipWaiting();
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)));
